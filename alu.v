@@ -45,7 +45,8 @@ parameter 	// DEFINE = 6'bXXXXXX,
 				LWLD		= 6'b100011,
 				LHSB		= 6'b100110,
 				CLZ		= 6'b100111,
-				LHSH		= 6'b101000;
+				LHSH		= 6'b101000,
+				LHONEZ	= 6'b101010;
 				
 integer i;
 reg [31:0] clz_count;
@@ -83,6 +84,7 @@ always @(*) begin
 		else outputA = clz_count;
 	 end
 	 LHSH						: outputA = inputA + inputB;
+	 LHONEZ 					: outputA = inputA + inputB;
 	 default : outputA = 32'h00000000;   // j / jal / jr / jalr / nop
     endcase
 end

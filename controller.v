@@ -87,6 +87,10 @@ parameter ADDU  = 6'b000000,
 			 LHSB		= 6'b100110,
 			 CLZ		= 6'b100111,
 			 LHSH		= 6'b101000,
+			 BDS		= 6'b101001,
+			 LHONEZ	= 6'b101010,
+			 SHL		= 6'b101011,
+			 BEZAL	= 6'b101100,
 			 
           NOP   = 6'b111111;
 			 
@@ -149,6 +153,10 @@ always @(*) begin
 									t_rs = 4'h0; t_rt = 4'h0; t = 4'h0; end 															// BGEZALR
 		  6'b110010: begin Type = MSUB; t_rs = 4'h1; t_rt = 4'h1; t = 4'hf; end 											// MSUB						
 		  6'b110011: begin Type = CLZ; RegWrite = 1'b1; RegDst = 1'b1; t_rs = 4'h1; t_rt = 4'hf; t = 4'h2; end 	// CLZ
+		  6'b110100: begin Type = BDS; t_rs = 4'h1; t_rt = 4'h1; t = 4'hf; end 												// BDS
+		  6'b110101: begin Type = SHL; t_rs = 4'h1; t_rt = 4'h1; t = 4'hf; end 												// SHL
+		  6'b110110: begin Type = BEZAL; RegWrite = 1'b1; PCtoReg = 1'b1; RegRa = 1'b1; NPC_sel = 3'b010;
+									t_rs = 4'h0; t_rt = 4'h0; t = 4'h0; end															// BEZAL
 		  default: ;
         endcase
     end
@@ -187,6 +195,8 @@ always @(*) begin
 							t_rs = 4'h1; t_rt = 4'hf; t = 4'h3; end																	// lhsb
 	 6'b110011: begin Type = LHSH; RegWrite = 1'b1; ALUsrc = 2'b01; EXTop = 1'b1; MemtoReg = 1'b1; 
 							t_rs = 4'h1; t_rt = 4'hf; t = 4'h3; end 																	// lhsh
+	 6'b110100: begin Type = LHONEZ; RegWrite = 1'b1; ALUsrc = 2'b01; EXTop = 1'b1; MemtoReg = 1'b1;
+							t_rs = 4'h1; t_rt = 4'hf; t = 4'h3; end 																	// lhonez
 	 default: ;
     endcase
 end

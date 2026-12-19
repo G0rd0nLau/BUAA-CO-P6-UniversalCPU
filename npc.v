@@ -19,29 +19,29 @@ module NPC (
 
 parameter PCPLUS4  = 3'b000,
           IMM26    = 3'b001,
-          GRFconst = 3'b010,
+          TARGETRD1 = 3'b010,
           IMM16    = 3'b011,
-			 BGEZALR_TARGET = 3'b100;
+			 TARGETRD2 = 3'b100;
 
 wire [31:0] sign_ext;
 wire [31:0] NPC_PCplus4;
 wire [31:0] NPC_imm16;
 wire [31:0] NPC_imm26;
-wire [31:0] NPC_GRF;
-wire [31:0] TARGET;
+wire [31:0] NPC_RD1;
+wire [31:0] NPC_RD2;
 
 assign sign_ext = {{14{imm16[15]}}, imm16, 2'b00}; // sign extend, then x4
 assign NPC_PCplus4 = F_PC + 32'h00000004;
 assign NPC_imm16 = F_PC + sign_ext;               // delay slot: the branch sits in D, so F_PC is already branch_PC+4
 assign NPC_imm26 = {F_PC[31:28], imm26, 2'b00};   // the upper 4 bits come from PC+4
-assign NPC_GRF = RD1;
-assign TARGET = RD2;
+assign NPC_RD1 = RD1;
+assign NPC_RD2 = RD2;
 
 assign npc = (NPC_sel == PCPLUS4)  ? NPC_PCplus4 :
              (NPC_sel == IMM26)    ? NPC_imm26   :
-             (NPC_sel == GRFconst) ? NPC_GRF     :
+             (NPC_sel == TARGETRD1 && zero) ? NPC_RD1 :
              (NPC_sel == IMM16 && zero) ? NPC_imm16 :
-				 (NPC_sel == BGEZALR_TARGET && zero) ? TARGET :
+				 (NPC_sel == TARGETRD2 && zero) ? NPC_RD2 :
              NPC_PCplus4;
 
 endmodule

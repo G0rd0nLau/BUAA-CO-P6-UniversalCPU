@@ -43,7 +43,9 @@ parameter 	MULT = 6'b110000,
 				MTLO = 6'b110111,
 				
 				MULTC = 6'b100010,
-				MSUB 	= 6'b100101;
+				MSUB 	= 6'b100101,
+				BDS 	= 6'b101001,
+				SHL	= 6'b101011;
 
 wire fixed_start;
 
@@ -57,9 +59,14 @@ wire msub_start = (is_msub);
 wire signed [63:0] msub_product = $signed(inputA) * $signed(inputB);
 wire [63:0] msub_result = {HI, LO} - msub_product;
 
+wire is_bds = (type == BDS);
+wire bds_start = (is_bds);
+wire [31:0] bds_larger = (inputA >= inputB) ? inputA : inputB;
+wire [31:0] bds_smaller = (inputA >= inputB) ? inputB : inputA;
+
 //----------------------------------------------------
 
-assign fixed_start = start || multc_start || msub_start;
+assign fixed_start = start || multc_start || msub_start || bds_start;
 
 assign outputB = 	(type == MFHI) ? HI :
 						(type == MFLO) ? LO :
@@ -96,10 +103,16 @@ always @(posedge clk) begin
 					{HI, LO} <= $signed(inputA) * $signed(inputB);
 				end
 			end
-			MSUB : begin
-				{HI, LO} <= msub_result;
+			MSUB : {HI, LO} <= msub_result;
+			BDS : begin
+				LO <= bds_larger / bds_smaller;
+				HI <= bds_larger % bds_smaller;
 			end
-			
+			SHL : begin
+				LO = HI + LO;
+				HI = LO - HI;
+				LO = LO - HI;
+			end
 			default : ;
 		endcase
 		
