@@ -26,7 +26,7 @@ module Controller(
     output reg        MemtoReg,
     output reg        PCtoReg,
     output reg        RegRa,
-    output reg [5:0]  Type,
+    output reg [6:0]  Type,
     output reg [3:0]  t_rs,
     output reg [3:0]  t_rt,
     output reg [3:0]  t,
@@ -35,64 +35,68 @@ module Controller(
     );
 
 // operation codes, shared with alu.v and cmp.v
-parameter ADDU  = 6'b000000,
-          SUBU  = 6'b000001,
-          ADDIU = 6'b000010,
-          XORI  = 6'b000011,
-          LUI   = 6'b000100,
-          LW    = 6'b000101,
-          SW    = 6'b000110,
-          BEQ   = 6'b000111,
-          BNE   = 6'b001000,
-          J     = 6'b001001,
-          JAL   = 6'b001010,   // isPCplus8 is hard-wired to this code
-          JR    = 6'b001011,
-          JALR  = 6'b001100,   // ... and to this one
-          ORI   = 6'b001101,
-          ANDO  = 6'b001110,
-          ORO   = 6'b001111,
-          XORO  = 6'b010000,
-          NORO  = 6'b010001,
-          ANDI  = 6'b010010,
-          SLL   = 6'b010011,
-          SRL   = 6'b010100,
-          SRA   = 6'b010101,
-          SLLV  = 6'b010110,
-          SRLV  = 6'b010111,
-          SRAV  = 6'b011000,
-          SLT   = 6'b011001,
-          SLTU  = 6'b011010,
-			 LH	 = 6'b011011, // load halfword
-			 LB	 = 6'b011100, // load byte
-			 SH	 = 6'b011101, // store halfword
-			 SB	 = 6'b011110, // store byte
+parameter ADDU  = 7'b0000000,
+          SUBU  = 7'b0000001,
+          ADDIU = 7'b0000010,
+          XORI  = 7'b0000011,
+          LUI   = 7'b0000100,
+          LW    = 7'b0000101,
+          SW    = 7'b0000110,
+          BEQ   = 7'b0000111,
+          BNE   = 7'b0001000,
+          J     = 7'b0001001,
+          JAL   = 7'b0001010,   // isPCplus8 is hard-wired to this code
+          JR    = 7'b0001011,
+          JALR  = 7'b0001100,   // ... and to this one
+          ORI   = 7'b0001101,
+          ANDO  = 7'b0001110,
+          ORO   = 7'b0001111,
+          XORO  = 7'b0010000,
+          NORO  = 7'b0010001,
+          ANDI  = 7'b0010010,
+          SLL   = 7'b0010011,
+          SRL   = 7'b0010100,
+          SRA   = 7'b0010101,
+          SLLV  = 7'b0010110,
+          SRLV  = 7'b0010111,
+          SRAV  = 7'b0011000,
+          SLT   = 7'b0011001,
+          SLTU  = 7'b0011010,
+			 LH	 = 7'b0011011, // load halfword
+			 LB	 = 7'b0011100, // load byte
+			 SH	 = 7'b0011101, // store halfword
+			 SB	 = 7'b0011110, // store byte
 			 
 			 // MDU
-			 MULT = 6'b110000,
-			 MULTU = 6'b110001,
-			 DIV = 6'b110010,
-			 DIVU = 6'b110011,
+			 MULT = 7'b0110000,
+			 MULTU = 7'b0110001,
+			 DIV = 7'b0110010,
+			 DIVU = 7'b0110011,
 			 
-			 MFHI = 6'b110100,
-			 MFLO = 6'b110101,
-			 MTHI = 6'b110110,
-			 MTLO = 6'b110111,
+			 MFHI = 7'b0110100,
+			 MFLO = 7'b0110101,
+			 MTHI = 7'b0110110,
+			 MTLO = 7'b0110111,
 			 
-			 //DEFINE = 6'bxxxxxx;
-			 BLEZALC = 6'b100001,
-			 MULTC	= 6'b100010,
-			 LWLD		= 6'b100011,
-			 BGEZALR	= 6'b100100,
-			 MSUB		= 6'b100101,
-			 LHSB		= 6'b100110,
-			 CLZ		= 6'b100111,
-			 LHSH		= 6'b101000,
-			 BDS		= 6'b101001,
-			 LHONEZ	= 6'b101010,
-			 SHL		= 6'b101011,
-			 BEZAL	= 6'b101100,
+			 //DEFINE = 7'bxxxxxxx;
+			 BLEZALC = 7'b0100001,
+			 MULTC	= 7'b0100010,
+			 LWLD		= 7'b0100011,
+			 BGEZALR	= 7'b0100100,
+			 MSUB		= 7'b0100101,
+			 LHSB		= 7'b0100110,
+			 CLZ		= 7'b0100111,
+			 LHSH		= 7'b0101000,
+			 BDS		= 7'b0101001,
+			 LHONEZ	= 7'b0101010,
+			 SHL		= 7'b0101011,
+			 BEZAL	= 7'b0101100,
+			 SBC		= 7'b0101101,
+			 LWM		= 7'b0101110,
+			 JAP		= 7'b0101111,
+			 FDIV		= 7'b0111000,
 			 
-          NOP   = 6'b111111;
+          NOP   = 7'b0111111;
 			 
 // ------- 修改Controller会同步到各级 -------
 
@@ -157,6 +161,8 @@ always @(*) begin
 		  6'b110101: begin Type = SHL; t_rs = 4'h1; t_rt = 4'h1; t = 4'hf; end 												// SHL
 		  6'b110110: begin Type = BEZAL; RegWrite = 1'b1; PCtoReg = 1'b1; RegRa = 1'b1; NPC_sel = 3'b010;
 									t_rs = 4'h0; t_rt = 4'h0; t = 4'h0; end															// BEZAL
+		  6'b110111: begin Type = SBC; RegWrite = 1'b1; RegDst = 1'b1; t_rs = 4'h1; t_rt = 4'h1; t = 4'h2; end 	// SBC
+		  6'b111000: begin Type = FDIV; t_rs = 4'h1; t_rt = 4'h1; t = 4'hf; end												// FDIV
 		  default: ;
         endcase
     end
@@ -197,6 +203,10 @@ always @(*) begin
 							t_rs = 4'h1; t_rt = 4'hf; t = 4'h3; end 																	// lhsh
 	 6'b110100: begin Type = LHONEZ; RegWrite = 1'b1; ALUsrc = 2'b01; EXTop = 1'b1; MemtoReg = 1'b1;
 							t_rs = 4'h1; t_rt = 4'hf; t = 4'h3; end 																	// lhonez
+	 6'b110101: begin Type = LWM; RegWrite = 1'b1; ALUsrc = 2'b01; EXTop = 1'b1; MemtoReg = 1'b1;
+							t_rs = 4'h1; t_rt = 4'h2; t = 4'h3; end																	// LWM
+	 6'b110110: begin Type = JAP; RegWrite = 1'b1; NPC_sel = 3'b001;
+							t_rs = 4'h0; t_rt = 4'hf; t = 4'h3; end																	// JAP
 	 default: ;
     endcase
 end

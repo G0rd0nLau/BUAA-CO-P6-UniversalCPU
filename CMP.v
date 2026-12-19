@@ -6,19 +6,19 @@
 module CMP(
     input  wire [31:0] inputA,
     input  wire [31:0] inputB,
-    input  wire [5:0]  type,
+    input  wire [6:0]  type,
 	 //input  wire [15:0] imm16,
     output wire        zero
     );
 
-parameter 	// DEFINE = 6'bXXXXXX,
-				JR = 6'b001011,
-				JALR = 6'b001100,
-				BEQ = 6'b000111,
-				BNE = 6'b001000,
-				BLEZALC = 6'b100001,
-				BGEZALR = 6'b100100,
-				BEZAL	  = 6'b101100;
+parameter 	// DEFINE = 7'bXXXXXXX,
+				JR = 7'b0001011,
+				JALR = 7'b0001100,
+				BEQ = 7'b0000111,
+				BNE = 7'b0001000,
+				BLEZALC = 7'b0100001,
+				BGEZALR = 7'b0100100,
+				BEZAL	  = 7'b0101100;
 		
 
 assign zero = 	((type == JR) || (type == JALR)) ? 1'b1 :

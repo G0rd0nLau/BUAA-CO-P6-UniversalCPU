@@ -10,47 +10,75 @@ module ALU(
     input  wire [31:0] inputB,
     input  wire [4:0]  shamt,
 	 input  wire [15:0] imm16,
-    input  wire [5:0]  type,
+    input  wire [6:0]  type,
     output reg  [31:0] outputA
     );
 
 parameter 	// DEFINE = 6'bXXXXXX,
-				ADDU  	= 6'b000000,
-				SUBU  	= 6'b000001,
-				ADDIU 	= 6'b000010,
-				XORI  	= 6'b000011,
-				LUI   	= 6'b000100,
-				LW    	= 6'b000101,
-				SW    	= 6'b000110,
-				ORI   	= 6'b001101,
-				ANDO  	= 6'b001110,
-				ORO   	= 6'b001111,
-				XORO  	= 6'b010000,
-				NORO  	= 6'b010001,
-				ANDI  	= 6'b010010,
-				SLL   	= 6'b010011,
-				SRL   	= 6'b010100,
-				SRA   	= 6'b010101,
-				SLLV  	= 6'b010110,
-				SRLV  	= 6'b010111,
-				SRAV  	= 6'b011000,
-				SLT   	= 6'b011001,
-				SLTU  	= 6'b011010,
-				LH	 	= 6'b011011, // load halfword
-				LB	 	= 6'b011100, // load byte
-				SH	 	= 6'b011101, // store halfword
-				SB	 	= 6'b011110, // store byte
+				ADDU  	= 7'b0000000,
+				SUBU  	= 7'b0000001,
+				ADDIU 	= 7'b0000010,
+				XORI  	= 7'b0000011,
+				LUI   	= 7'b0000100,
+				LW    	= 7'b0000101,
+				SW    	= 7'b0000110,
+				ORI   	= 7'b0001101,
+				ANDO  	= 7'b0001110,
+				ORO   	= 7'b0001111,
+				XORO  	= 7'b0010000,
+				NORO  	= 7'b0010001,
+				ANDI  	= 7'b0010010,
+				SLL   	= 7'b0010011,
+				SRL   	= 7'b0010100,
+				SRA   	= 7'b0010101,
+				SLLV  	= 7'b0010110,
+				SRLV  	= 7'b0010111,
+				SRAV  	= 7'b0011000,
+				SLT   	= 7'b0011001,
+				SLTU  	= 7'b0011010,
+				LH	 	= 7'b0011011, // load halfword
+				LB	 	= 7'b0011100, // load byte
+				SH	 	= 7'b0011101, // store halfword
+				SB	 	= 7'b0011110, // store byte
 				
-				BLEZALC 	= 6'b100001,
-				LWLD		= 6'b100011,
-				LHSB		= 6'b100110,
-				CLZ		= 6'b100111,
-				LHSH		= 6'b101000,
-				LHONEZ	= 6'b101010;
+				BLEZALC 	= 7'b0100001,
+				LWLD		= 7'b0100011,
+				LHSB		= 7'b0100110,
+				CLZ		= 7'b0100111,
+				LHSH		= 7'b0101000,
+				LHONEZ	= 7'b0101010,
+				SBC		= 7'b0101101,
+				LWM		= 7'b0101110,
+				JAP		= 7'b0101111;
 				
 integer i;
 reg [31:0] clz_count;
 reg clz_found;
+
+reg [7:0] sbc_bytes [0:3];
+integer sbc_counts [0:3];
+integer j, k, sbc_temp_count;
+reg [7:0] sbc_temp_byte;
+always @(*) begin
+	for (i = 0; i < 4; i = i + 1) begin
+		sbc_bytes[i] = inputA >> (i << 3);
+		sbc_counts[i] = 0;
+		for (k = 0; k < 8; k = k + 1) sbc_counts[i] = sbc_counts[i] + sbc_bytes[i][k];
+	end
+	for (i = 0; i < 3; i = i + 1) begin
+		for (j = 0; j < 3 - i; j = j + 1) begin
+			if ((inputB[0] && sbc_counts[j] > sbc_counts[j+1]) || (~inputB[0] && sbc_counts[j] < sbc_counts[j+1])) begin
+				sbc_temp_byte = sbc_bytes[j];
+				sbc_bytes[j] = sbc_bytes[j+1];
+				sbc_bytes[j+1] = sbc_temp_byte;
+				
+				sbc_temp_count = sbc_counts[j];
+				sbc_counts[j] = sbc_counts[j+1];
+				sbc_counts[j+1] = sbc_temp_count;
+			end
+		end
+	end
+end
 
 always @(*) begin
     case (type)
@@ -85,6 +113,9 @@ always @(*) begin
 	 end
 	 LHSH						: outputA = inputA + inputB;
 	 LHONEZ 					: outputA = inputA + inputB;
+	 SBC						: outputA = {sbc_bytes[3], sbc_bytes[2], sbc_bytes[1], sbc_bytes[0]};
+	 LWM						: outputA = inputA + inputB;
+	 JAP						: outputA = inputA;
 	 default : outputA = 32'h00000000;   // j / jal / jr / jalr / nop
     endcase
 end

@@ -27,12 +27,14 @@ module EMreg(
     input [31:0] E_PCplus8,
     input [31:0] E_PC,
     input [31:0] E_outputA,
+	 input [31:0] E_RD1,
     input [31:0] E_RD2,
     input [4:0] E_A3,
     output reg [31:0] M_Instr,
     output reg [31:0] M_PCplus8,
     output reg [31:0] M_PC,
     output reg [31:0] M_outputA,
+	 output reg [31:0] M_RD1,
     output reg [31:0] M_RD2,
     output reg [4:0] M_A3
     );
@@ -43,6 +45,7 @@ always @(posedge clk) begin
 		M_PCplus8 <= 32'h00000000;
 		M_PC <= 32'h00000000;
 		M_outputA <= 32'h00000000;
+		M_RD1 <= 32'h00000000;
 		M_RD2 <= 32'h00000000;
 		M_A3 <= 5'b00000;
 	end
@@ -52,6 +55,7 @@ always @(posedge clk) begin
 			M_PCplus8 <= E_PCplus8;
 			M_PC <= E_PC;
 			M_outputA <= E_outputA;
+			M_RD1 <= E_RD1;
 			M_RD2 <= E_RD2;
 			M_A3 <= E_A3;
 		end

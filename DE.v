@@ -21,18 +21,18 @@
 module DE(
     input [31:0] addr,
     input [31:0] data,
-    input [5:0] type,
+    input [6:0] type,
     output [31:0] fixed_data
     );
  
 
 parameter 	// DEFINE_L = 6'bxxxxxx,
-				LW = 6'b000101,
-				LH = 6'b011011,
-            LB = 6'b011100,
-				LHSB = 6'b100110,
-				LHSH = 6'b101000,
-				LHONEZ = 6'b101010;
+				LW = 7'b0000101,
+				LH = 7'b0011011,
+            LB = 7'b0011100,
+				LHSB = 7'b0100110,
+				LHSH = 7'b0101000,
+				LHONEZ = 7'b0101010;
 
 wire [15:0] half_data;
 wire [7:0] byte_data;

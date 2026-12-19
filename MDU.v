@@ -23,7 +23,7 @@ module MDU(
     input reset,
     input [31:0] inputA,
     input [31:0] inputB,
-    input [5:0] type,
+    input [6:0] type,
 	 input start,
 	 output busy,
     output [31:0] outputB
@@ -33,19 +33,20 @@ reg [31:0] HI;
 reg [31:0] LO;
 reg [3:0] count;
 
-parameter 	MULT = 6'b110000,
-				MULTU = 6'b110001,
-				DIV = 6'b110010,
-				DIVU = 6'b110011,
-				MFHI = 6'b110100,
-				MFLO = 6'b110101,
-				MTHI = 6'b110110,
-				MTLO = 6'b110111,
+parameter 	MULT = 7'b0110000,
+				MULTU = 7'b0110001,
+				DIV = 7'b0110010,
+				DIVU = 7'b0110011,
+				MFHI = 7'b0110100,
+				MFLO = 7'b0110101,
+				MTHI = 7'b0110110,
+				MTLO = 7'b0110111,
 				
-				MULTC = 6'b100010,
-				MSUB 	= 6'b100101,
-				BDS 	= 6'b101001,
-				SHL	= 6'b101011;
+				MULTC = 7'b0100010,
+				MSUB 	= 7'b0100101,
+				BDS 	= 7'b0101001,
+				SHL	= 7'b0101011,
+				FDIV	= 7'b0111000;
 
 wire fixed_start;
 
@@ -64,9 +65,11 @@ wire bds_start = (is_bds);
 wire [31:0] bds_larger = (inputA >= inputB) ? inputA : inputB;
 wire [31:0] bds_smaller = (inputA >= inputB) ? inputB : inputA;
 
+wire is_fdiv = (type == FDIV);
+wire fdiv_start = (is_fdiv);
 //----------------------------------------------------
 
-assign fixed_start = start || multc_start || msub_start || bds_start;
+assign fixed_start = start || multc_start || msub_start || bds_start || fdiv_start;
 
 assign outputB = 	(type == MFHI) ? HI :
 						(type == MFLO) ? LO :
@@ -113,6 +116,12 @@ always @(posedge clk) begin
 				HI = LO - HI;
 				LO = LO - HI;
 			end
+			FDIV : begin
+				if (inputB != 32'h00000000) begin
+					HI <= $signed(inputA) % $signed(inputB);
+					LO <= $signed(inputA) / $signed(inputB);
+				end
+			end
 			default : ;
 		endcase
 		
@@ -120,6 +129,8 @@ always @(posedge clk) begin
 			case (type)
 				MULT, MULTU : count <= 4'h5;
 				DIV, DIVU	: count <= 4'ha;
+				FDIV			: count <= 4'h3; // 3周期
+				// DEFINE	: count <= 4'hx; // x周期
 				default		: count <= 4'h0;
 			endcase
 		end else if (count != 4'h0) begin

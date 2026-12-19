@@ -59,7 +59,7 @@ wire	D_RegDst;
 wire 	[2:0] D_NPC_sel;
 wire 	D_EXTop;
 wire	D_RegRa;
-wire	[5:0]	D_type;
+wire	[6:0]	D_type;
 wire	[3:0] D_t_rs;
 wire	[3:0] D_t_rt;
 wire	[3:0] D_t;
@@ -103,7 +103,7 @@ wire 	[31:0] 	E_ext32;
 
 // E Controller
 wire	[1:0]    E_ALUsrc;
-wire	[5:0] 	E_type;
+wire	[6:0] 	E_type;
 wire	[3:0] 	E_t_rs;
 wire	[3:0] 	E_t_rt;
 wire	[3:0] 	E_t;
@@ -137,13 +137,14 @@ wire [31:0] E_fixed_outputA;
 wire 	[31:0] 	M_PCplus8;
 wire 	[31:0] 	M_PC;
 wire 	[31:0] 	M_outputA;
+wire  [31:0] 	M_RD1;
 wire 	[31:0] 	M_RD2;
 wire 	[4:0] 	M_A3;
 wire  [31:0]   M_RegWriteData;
 
 // M Controller
 wire 	[3:0]  	M_MemByteWrite;
-wire 	[5:0] 	M_type;
+wire 	[6:0] 	M_type;
 wire 	[3:0] 	M_t_rs;
 wire 	[3:0] 	M_t_rt;
 wire 	[3:0] 	M_t;
@@ -188,7 +189,7 @@ wire  [31:0]   W_RegWriteData;
 wire 	W_MemtoReg;
 wire 	W_RegWrite;
 wire 	W_PCtoReg;
-wire 	[5:0] W_type;
+wire 	[6:0] W_type;
 wire 	[3:0] W_t_rs;
 wire 	[3:0] W_t_rt;
 wire 	[3:0] W_t;
@@ -231,6 +232,7 @@ wire 	[3:0] M_t_rtuse;
 wire 	[3:0] M_t_new;
 
 wire 	[3:0] W_t_rsuse;
+wire 	[31:0] W_t_rtuse_unused;
 wire 	[3:0] W_t_rtuse;
 wire 	[3:0] W_t_new;
 
@@ -357,8 +359,9 @@ CMP CMP (
 	 
 wire [4:0] D_fixed_A3 = /*(D_type == 6'bXXXXXX && ~D_zero) ? 5'b00000 : // 取消写入
 								(D_type == 6'b110011) ? D_rs : // 写入GRF[rs] */
-								(D_type == 6'b100001 && ~D_zero) ? 5'b00000 :
-								(D_type == 6'b101100 && ~D_zero) ? 6'b00000 :
+								(D_type == 7'b0100001 && ~D_zero) ? 5'b00000 :
+								(D_type == 7'b0101100 && ~D_zero) ? 5'b00000 :
+								(D_type == 7'b0101111) ? 5'd29 :
 								D_A3;
 // D级修正后的写寄存器编号
 
@@ -469,20 +472,20 @@ assign ...
 assign ...
 */
 
-wire M_is_lb = (M_type == 6'b011100);
-wire M_is_lh = (M_type == 6'b011011);
-wire M_is_lw = (M_type == 6'b000101);
+wire M_is_lb = (M_type == 7'b0011100);
+wire M_is_lh = (M_type == 7'b0011011);
+wire M_is_lw = (M_type == 7'b0000101);
 
-wire M_is_lwld = (M_type == 6'b100011);
+wire M_is_lwld = (M_type == 7'b0100011);
 wire M_lwld_judge = (M_DE_data >= 32'h00003000 && M_DE_data[1:0] == 2'b00);
 
-wire M_is_lhsb = (M_type == 6'b100110);
+wire M_is_lhsb = (M_type == 7'b0100110);
 wire M_lhsb_judge = (~M_outputA[0]);
 
-wire M_is_lhsh = (M_type == 6'b101000);
+wire M_is_lhsh = (M_type == 7'b0101000);
 wire M_lhsh_judge = (~M_outputA[0]);
 
-wire M_is_lhonez = (M_type == 6'b101010);
+wire M_is_lhonez = (M_type == 7'b0101010);
 wire [15:0] M_lhonez_half = M_addr[1] ? m_data_rdata[31:16] : m_data_rdata[15:0];
 wire [4:0] M_lhonez_count =
     {4'd0, M_DE_data[0]}  + {4'd0, M_DE_data[1]}  + {4'd0, M_DE_data[2]}  + {4'd0, M_DE_data[3]}  +
@@ -490,6 +493,12 @@ wire [4:0] M_lhonez_count =
     {4'd0, M_DE_data[8]}  + {4'd0, M_DE_data[9]}  + {4'd0, M_DE_data[10]} + {4'd0, M_DE_data[11]} +
     {4'd0, M_DE_data[12]} + {4'd0, M_DE_data[13]} + {4'd0, M_DE_data[14]} + {4'd0, M_DE_data[15]};
 wire M_lhonez_judge = (M_lhonez_count > 5'd8);
+
+wire M_is_lwm = (M_type == 7'b0101110);
+wire [31:0] M_lwm_diff = M_DE_data - M_RD2;
+
+wire M_is_jap = (M_type == 7'b0101111);
+wire [31:0] M_jap_data = M_outputA - 32'd4;
 
 // =-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-
 
@@ -499,6 +508,7 @@ assign M_fixed_A3 = 	//(M_is_DEFINE && M_DEFINE_judge) ? 5'd0 :
 							(M_is_lhsb && ~M_lhsb_judge) ? 5'd0 :
 							(M_is_lhsh && ~M_lhsh_judge) ? 5'd0 :
 							(M_is_lhonez && ~M_lhonez_judge) ? 5'b11111 :
+							(M_is_lwm) ? M_lwm_diff[4:0] :
 							M_A3;
 // M阶段修正后的写寄存器编号
 							
@@ -508,11 +518,13 @@ assign M_fixed_data = 	//(M_is_DEFINE && M_DEFINE_judge) ? M_DEFINE_data :
 // M阶段修正后的M_data数据，接管MemtoReg=1'b1情况
 							
 assign M_RegWriteData = //(M_is_DEFINE && M_DEFINE_judge) ? M_DEFINE_data :
+								(M_is_jap) ? M_jap_data :
 								M_outputA;
 // M阶段修正后的写入寄存器值，接管非MemtoReg且非RegRa且整位修改情况
 								
 assign M_fwd_val = 	(M_is_lb || M_is_lh || M_is_lw/* || M_is_DEFINE*/) ? M_fixed_data :
 							(M_is_lwld || M_is_lhsb || M_is_lhsh || M_is_lhonez) ? M_fixed_data :
+							(M_is_jap) ? M_RegWriteData :
 							//(M_is_DEFINE) ? M_RegWriteData :
 							M_RegWriteData;
 // M级向前转发的值
@@ -559,8 +571,10 @@ Controller WController (
     assign F_PCplus8 = F_PC + 32'h00000008;
     
     // D zone ////////////////////////////////
+	 wire D_is_jap = (D_type == 7'b0101111);
+	 
     assign D_OpCode = D_Instr[31:26];
-    assign D_rs = D_Instr[25:21];
+    assign D_rs = D_is_jap ? 5'd29 : D_Instr[25:21];
     assign D_rt = D_Instr[20:16];
     assign D_rd = D_Instr[15:11];
     assign D_shamt = D_Instr[10:6];
@@ -599,7 +613,7 @@ Controller WController (
 
     assign M_addr = M_outputA;
     // the store data is the corrected value M_fixedRD2 (forwarding from W)
-    assign M_WD_Mem = M_fixedRD2;
+    assign M_WD_Mem = M_is_jap ? M_PCplus8 : M_fixedRD2;
     
 	
 	 
@@ -651,7 +665,8 @@ Controller WController (
     assign E_fixedRD2 = (E_RD2_from_M_PCplus8) ? M_PCplus8 :
                         (E_RD2_from_M) ? M_fwd_val :
                         (E_RD2_from_W) ? W_WD_Reg : E_RD2;
-    assign M_fixedRD2 = (M_RD2_from_W) ? W_WD_Reg : M_RD2;
+    assign M_fixedRD2 = (M_RD2_from_W) ? W_WD_Reg : 
+								M_RD2;
 
     // tuse and tnew
     assign D_t_rsuse = D_t_rs;
@@ -681,8 +696,8 @@ Controller WController (
 
     // isPCplus8: the link value of jal (type 6'b001010) and jalr (6'b001100)
     // is ready at the end of the E stage, so it is forwarded from E as well
-    assign E_isPCplus8 = (E_type == 6'b001010) || (E_type == 6'b001100) || (E_type == 6'b100001) || (E_type == 6'b100100) || (E_type == 6'b101100); //|| (E_type == 6'bXXXXXX)
-    assign M_isPCplus8 = (M_type == 6'b001010) || (M_type == 6'b001100) || (M_type == 6'b100001) || (M_type == 6'b100100) || (M_type == 6'b101100); //|| (E_type == 6'bXXXXXX)
+    assign E_isPCplus8 = (E_type == 7'b0001010) || (E_type == 7'b0001100) || (E_type == 7'b0100001) || (E_type == 7'b0100100) || (E_type == 7'b0101100); //|| (E_type == 6'bXXXXXX)
+    assign M_isPCplus8 = (M_type == 7'b0001010) || (M_type == 7'b0001100) || (M_type == 7'b0100001) || (M_type == 7'b0100100) || (M_type == 7'b0101100); //|| (E_type == 6'bXXXXXX)
 	 // 有条件的PCtoRegRa添加转发PCplus8是正确的
 	 
     // forward
@@ -704,7 +719,7 @@ Controller WController (
     assign D_RD1_from_M = (~M_isPCplus8 && M_fixed_A3 != 5'b00000 && D_rs == M_fixed_A3 && D_t_rsuse != 4'hf && M_t_new != 4'hf && D_t_rsuse >= M_t_new) ? 1'b1 : 1'b0;
     assign D_RD2_from_M = (~M_isPCplus8 && M_fixed_A3 != 5'b00000 && D_rt == M_fixed_A3 && D_t_rtuse != 4'hf && M_t_new != 4'hf && D_t_rtuse >= M_t_new) ? 1'b1 : 1'b0;
     assign E_RD1_from_M = (~M_isPCplus8 && M_fixed_A3 != 5'b00000 && E_rs == M_fixed_A3 && E_t_rsuse != 4'hf && M_t_new != 4'hf && E_t_rsuse >= M_t_new) ? 1'b1 : 1'b0;
-    assign E_RD2_from_M = (~M_isPCplus8 && M_fixed_A3 != 5'b00000 && E_rt == M_fixed_A3 && E_t_rtuse != 4'hf && M_t_new != 4'hf && E_t_rtuse >= M_t_new) ? 1'b1 : 1'b0;
+    assign E_RD2_from_M = (~M_isPCplus8 && M_fixed_A3 != 5'b00000 && E_rt == M_fixed_A3 && E_t_rtuse != 4'hf && M_t_new != 4'hf && E_t_rsuse >= M_t_new) ? 1'b1 : 1'b0;
     
     assign D_RD1_from_W = (W_RegWrite && W_A3 != 5'b00000 && D_rs == W_A3 && D_t_rsuse != 4'hf && W_t_new != 4'hf && D_t_rsuse >= W_t_new) ? 1'b1 : 1'b0;
     assign D_RD2_from_W = (W_RegWrite && W_A3 != 5'b00000 && D_rt == W_A3 && D_t_rtuse != 4'hf && W_t_new != 4'hf && D_t_rtuse >= W_t_new) ? 1'b1 : 1'b0;
@@ -735,8 +750,9 @@ Controller WController (
     //   5. the result is NOT ready in time (t_use < t_new)
 	 
     assign D_stall = //((E_type == 6'bXXXXXX) && (D_t_rsuse != 4'hf || D_t_rtuse != 4'hf)) ? 1'b1 : // 目的寄存器编号要到M级后才算出来，如果紧跟lrm后读取word[4:0]，无法匹配就会漏掉阻塞。
-							((E_type == 6'b100011) && (D_t_rsuse != 4'hf || D_t_rtuse != 4'hf)) ? 1'b1 : // lwld
-							((E_type == 6'b101010) && (D_t_rsuse != 4'hf || D_t_rtuse != 4'hf)) ? 1'b1 : // lhonez
+							((E_type == 7'b0100011) && (D_t_rsuse != 4'hf || D_t_rtuse != 4'hf)) ? 1'b1 : // lwld
+							((E_type == 7'b0101010) && (D_t_rsuse != 4'hf || D_t_rtuse != 4'hf)) ? 1'b1 : // lhonez
+							((E_type == 7'b0101110) && (D_t_rsuse != 4'hf || D_t_rtuse != 4'hf)) ? 1'b1 : // lwm
 							(E_A3 != 5'b00000 && D_rs == E_A3 && D_t_rsuse != 4'hf && E_t_new != 4'hf && D_t_rsuse < E_t_new) ? 1'b1 :
                      (E_A3 != 5'b00000 && D_rt == E_A3 && D_t_rtuse != 4'hf && E_t_new != 4'hf && D_t_rtuse < E_t_new) ? 1'b1 :
                      (M_fixed_A3 != 5'b00000 && D_rs == M_fixed_A3 && D_t_rsuse != 4'hf && M_t_new != 4'hf && D_t_rsuse < M_t_new) ? 1'b1 :
@@ -746,10 +762,12 @@ Controller WController (
 							(D_ismult & (E_start | E_busy)) ? 1'b1 :
 							1'b0;
 							
-	 assign D_ismult = (D_type == 6'b110000 || D_type == 6'b110001 || D_type == 6'b110010 || D_type == 6'b110011 ||
-							  D_type == 6'b110100 || D_type == 6'b110101 || D_type == 6'b110110 || D_type == 6'b110111 ||
+	 assign D_ismult = (D_type == 7'b0110000 || D_type == 7'b0110001 || D_type == 7'b0110010 || D_type == 7'b0110011 ||
+							  D_type == 7'b0110100 || D_type == 7'b0110101 || D_type == 7'b0110110 || D_type == 7'b0110111 ||
 							  // DEFINE
-							  D_type == 6'b100010 || D_type == 6'b100101 || D_type == 6'b101001 || D_type == 6'b101011) ? 1'b1 : // 添加自定义乘法type判断
+							  D_type == 7'b0100010 || D_type == 7'b0100101 || D_type == 7'b0101001 || D_type == 7'b0101011 ||
+							  D_type == 7'b0111000) ? 1'b1 : // 添加自定义乘法type判断
+							  
 							  1'b0;
 	 
 endmodule
