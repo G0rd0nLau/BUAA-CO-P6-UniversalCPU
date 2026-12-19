@@ -42,11 +42,11 @@ parameter 	MULT = 7'b0110000,
 				MTHI = 7'b0110110,
 				MTLO = 7'b0110111,
 				
-				MULTC = 7'b0100010,
-				MSUB 	= 7'b0100101,
-				BDS 	= 7'b0101001,
-				SHL	= 7'b0101011,
-				FDIV	= 7'b0111000;
+				MULTC = 7'b1000001,
+				MSUB 	= 7'b1000100,
+				BDS 	= 7'b1001000,
+				SHL	= 7'b1001010,
+				FDIV	= 7'b1001111;
 
 wire fixed_start;
 

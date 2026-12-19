@@ -41,15 +41,16 @@ parameter 	// DEFINE = 6'bXXXXXX,
 				SH	 	= 7'b0011101, // store halfword
 				SB	 	= 7'b0011110, // store byte
 				
-				BLEZALC 	= 7'b0100001,
-				LWLD		= 7'b0100011,
-				LHSB		= 7'b0100110,
-				CLZ		= 7'b0100111,
-				LHSH		= 7'b0101000,
-				LHONEZ	= 7'b0101010,
-				SBC		= 7'b0101101,
-				LWM		= 7'b0101110,
-				JAP		= 7'b0101111;
+				BLEZALC 	= 7'b1000000,
+				LWLD		= 7'b1000010,
+				LHSB		= 7'b1000101,
+				CLZ		= 7'b1000110,
+				LHSH		= 7'b1000111,
+				LHONEZ	= 7'b1001001,
+				SBC		= 7'b1001100,
+				LWM		= 7'b1001101,
+				JAP		= 7'b1001110,
+				LWMX 		= 7'b1010000;
 				
 integer i;
 reg [31:0] clz_count;
@@ -116,6 +117,7 @@ always @(*) begin
 	 SBC						: outputA = {sbc_bytes[3], sbc_bytes[2], sbc_bytes[1], sbc_bytes[0]};
 	 LWM						: outputA = inputA + inputB;
 	 JAP						: outputA = inputA;
+	 LWMX						: outputA = inputA + inputB;
 	 default : outputA = 32'h00000000;   // j / jal / jr / jalr / nop
     endcase
 end

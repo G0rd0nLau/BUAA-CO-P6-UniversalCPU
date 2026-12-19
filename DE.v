@@ -30,14 +30,15 @@ parameter 	// DEFINE_L = 6'bxxxxxx,
 				LW = 7'b0000101,
 				LH = 7'b0011011,
             LB = 7'b0011100,
-				LHSB = 7'b0100110,
-				LHSH = 7'b0101000,
-				LHONEZ = 7'b0101010;
+				LHSB = 7'b1000101,
+				LHSH = 7'b1000111,
+				LHONEZ = 7'b1001001,
+				LWMX = 7'b1010000;
 
 wire [15:0] half_data;
 wire [7:0] byte_data;
 
-wire word_type = (type == LW/* type == DEFINE_W*/);
+wire word_type = (type == LW || type == LWMX/* type == DEFINE_W*/);
 wire half_type = (type == LH || type == LHSH || type == LHONEZ/* || type == DEFINE_H*/);
 wire byte_type = (type == LB || type == LHSB/* || type == DEFINE_B*/);
 

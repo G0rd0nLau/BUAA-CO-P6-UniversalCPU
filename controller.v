@@ -78,23 +78,25 @@ parameter ADDU  = 7'b0000000,
 			 MTHI = 7'b0110110,
 			 MTLO = 7'b0110111,
 			 
-			 //DEFINE = 7'bxxxxxxx;
-			 BLEZALC = 7'b0100001,
-			 MULTC	= 7'b0100010,
-			 LWLD		= 7'b0100011,
-			 BGEZALR	= 7'b0100100,
-			 MSUB		= 7'b0100101,
-			 LHSB		= 7'b0100110,
-			 CLZ		= 7'b0100111,
-			 LHSH		= 7'b0101000,
-			 BDS		= 7'b0101001,
-			 LHONEZ	= 7'b0101010,
-			 SHL		= 7'b0101011,
-			 BEZAL	= 7'b0101100,
-			 SBC		= 7'b0101101,
-			 LWM		= 7'b0101110,
-			 JAP		= 7'b0101111,
-			 FDIV		= 7'b0111000,
+			 //DEFINE = 6'bxxxxxx;
+			 BLEZALC = 7'b1000000,
+			 MULTC	= 7'b1000001,
+			 LWLD		= 7'b1000010,
+			 BGEZALR	= 7'b1000011,
+			 MSUB		= 7'b1000100,
+			 LHSB		= 7'b1000101,
+			 CLZ		= 7'b1000110,
+			 LHSH		= 7'b1000111,
+			 BDS		= 7'b1001000,
+			 LHONEZ	= 7'b1001001,
+			 SHL		= 7'b1001010,
+			 BEZAL	= 7'b1001011,
+			 SBC		= 7'b1001100,
+			 LWM		= 7'b1001101,
+			 JAP		= 7'b1001110,
+			 FDIV		= 7'b1001111,
+			 LWMX		= 7'b1010000,
+			 JABS		= 7'b1010001,
 			 
           NOP   = 7'b0111111;
 			 
@@ -207,6 +209,9 @@ always @(*) begin
 							t_rs = 4'h1; t_rt = 4'h2; t = 4'h3; end																	// LWM
 	 6'b110110: begin Type = JAP; RegWrite = 1'b1; NPC_sel = 3'b001;
 							t_rs = 4'h0; t_rt = 4'hf; t = 4'h3; end																	// JAP
+	 6'b110111: begin Type = LWMX; RegWrite = 1'b1; ALUsrc = 2'b01; EXTop = 1'b1; MemtoReg = 1'b1;
+							t_rs = 4'h1; t_rt = 4'h2; t = 4'h3; end																	// LWMX
+	 6'b111000: begin Type = JABS; NPC_sel = 3'b101; t_rs = 4'h0; t_rt = 4'h0; t = 4'h0; end 							// JABS
 	 default: ;
     endcase
 end

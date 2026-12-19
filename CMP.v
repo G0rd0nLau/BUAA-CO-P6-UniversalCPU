@@ -11,14 +11,14 @@ module CMP(
     output wire        zero
     );
 
-parameter 	// DEFINE = 7'bXXXXXXX,
+parameter 	// DEFINE = 6'bXXXXXX,
 				JR = 7'b0001011,
 				JALR = 7'b0001100,
 				BEQ = 7'b0000111,
 				BNE = 7'b0001000,
-				BLEZALC = 7'b0100001,
-				BGEZALR = 7'b0100100,
-				BEZAL	  = 7'b0101100;
+				BLEZALC = 7'b1000000,
+				BGEZALR = 7'b1000011,
+				BEZAL	  = 7'b1001011;
 		
 
 assign zero = 	((type == JR) || (type == JALR)) ? 1'b1 :

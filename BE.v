@@ -29,7 +29,7 @@ module BE(
 parameter 	SW = 7'b0000110,
 				SH = 7'b0011101,
 				SB = 7'b0011110,
-				JAP 	= 7'b0101111;
+				JAP 	= 7'b1001110;
 
 wire word_type = (type == SW || type == JAP/*type == DEFINE_W*/);
 wire half_type = (type == SH/*type == DEFINE_H*/);
