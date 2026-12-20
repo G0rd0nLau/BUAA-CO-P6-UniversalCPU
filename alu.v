@@ -50,7 +50,12 @@ parameter 	// DEFINE = 6'bXXXXXX,
 				SBC		= 7'b1001100,
 				LWM		= 7'b1001101,
 				JAP		= 7'b1001110,
-				LWMX 		= 7'b1010000;
+				LWMX 		= 7'b1010000,
+				LWER		= 7'b1010010,
+				CRT		= 7'b1010101,
+				LPX		= 7'b1010110,
+				BEL		= 7'b1011001,
+				LNB		= 7'b1011010;
 				
 integer i;
 reg [31:0] clz_count;
@@ -80,6 +85,8 @@ always @(*) begin
 		end
 	end
 end
+
+reg [31:0] crt_rotated_rs, crt_rotated_rt, crt_sum_rs, crt_sum_rt;
 
 always @(*) begin
     case (type)
@@ -118,6 +125,24 @@ always @(*) begin
 	 LWM						: outputA = inputA + inputB;
 	 JAP						: outputA = inputA;
 	 LWMX						: outputA = inputA + inputB;
+	 LWER						: outputA = inputA + inputB;
+	 CRT : begin
+		crt_rotated_rs = inputA;
+		crt_rotated_rt = inputB;
+		crt_sum_rs = 0;
+		crt_sum_rt = 0;
+		for (i = 0; i < 32; i = i + 1) begin
+			crt_sum_rs = crt_sum_rs + crt_rotated_rs;
+			crt_sum_rt = crt_sum_rt + crt_rotated_rt;
+			crt_rotated_rs = {crt_rotated_rs[0], crt_rotated_rs[31:1]};
+			crt_rotated_rt = {crt_rotated_rt[0], crt_rotated_rt[31:1]};
+		end
+		if ($signed(crt_sum_rs) < $signed(crt_sum_rt)) outputA = 32'hffffffff;
+		else if ($signed(crt_sum_rs) > $signed(crt_sum_rt)) outputA = 32'd1;
+		else outputA = 32'd0;
+	 end
+	 LPX						: outputA = inputA + inputB;
+	 LNB						: outputA = inputA + inputB;
 	 default : outputA = 32'h00000000;   // j / jal / jr / jalr / nop
     endcase
 end

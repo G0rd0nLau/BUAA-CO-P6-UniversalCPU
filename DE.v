@@ -43,16 +43,19 @@ wire half_type = (type == LH || type == LHSH || type == LHONEZ/* || type == DEFI
 wire byte_type = (type == LB || type == LHSB/* || type == DEFINE_B*/);
 
 assign half_data = (half_type && addr[1] == 1'b0) ? data[15:0] : 
-                   (half_type && addr[1] == 1'b1) ? data[31:16] : 16'h0000;
+                   (half_type && addr[1] == 1'b1) ? data[31:16] : 
+						 16'h0000;
 
 assign byte_data = (byte_type && addr[1:0] == 2'b00) ? data[7:0] : 
                    (byte_type && addr[1:0] == 2'b01) ? data[15:8] : 
                    (byte_type && addr[1:0] == 2'b10) ? data[23:16] : 
-                   (byte_type && addr[1:0] == 2'b11) ? data[31:24] : 8'h00;                       
+                   (byte_type && addr[1:0] == 2'b11) ? data[31:24] : 
+						 8'h00;                       
                        
 assign fixed_data = (word_type) ? data :
                     (half_type) ? {{16{half_data[15]}}, half_data} : 
-                    (byte_type) ? {{24{byte_data[7]}}, byte_data} : data;
+                    (byte_type) ? {{24{byte_data[7]}}, byte_data} : 
+						  data;
 						  
 
 endmodule

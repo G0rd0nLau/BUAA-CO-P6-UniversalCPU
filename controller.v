@@ -18,7 +18,7 @@
 module Controller(
     input  [5:0]  OpCode,
     input  [5:0]  Funct,
-    output reg [2:0]  NPC_sel,
+    output reg [4:0]  NPC_sel,
     output reg        RegWrite,
     output reg        EXTop,
     output reg [1:0]  ALUsrc,
@@ -97,6 +97,15 @@ parameter ADDU  = 7'b0000000,
 			 FDIV		= 7'b1001111,
 			 LWMX		= 7'b1010000,
 			 JABS		= 7'b1010001,
+			 LWER		= 7'b1010010,
+			 FMULTU	= 7'b1010011,
+			 JMV		= 7'b1010100,
+			 CRT		= 7'b1010101,
+			 LPX		= 7'b1010110,
+			 MADD		= 7'b1010111,
+			 MRB		= 7'b1011000,
+			 BEL		= 7'b1011001,
+			 LNB		= 7'b1011010,
 			 
           NOP   = 7'b0111111;
 			 
@@ -104,7 +113,7 @@ parameter ADDU  = 7'b0000000,
 
 always @(*) begin
     // default: a nop reads nothing and writes nothing
-    NPC_sel  = 3'b000;
+    NPC_sel  = 5'b00000;
     RegWrite = 1'b0;
     EXTop    = 1'b0;
     ALUsrc   = 2'b00;
@@ -116,7 +125,7 @@ always @(*) begin
     t_rs     = 4'hf;
     t_rt     = 4'hf;
     t        = 4'hf;
-	 mffix	 = 1'b0;
+	 mffix	 = 1'b0; // E级数据选择，为0时选择ALU，为1时选择MDU
 	 start 	 = 1'b0;
 	 
     case (OpCode)
@@ -140,8 +149,8 @@ always @(*) begin
         6'b000100: begin Type = SLLV; RegWrite = 1'b1; t_rs = 4'h1; t_rt = 4'h1; t = 4'h2; end // sllv
         6'b000110: begin Type = SRLV; RegWrite = 1'b1; t_rs = 4'h1; t_rt = 4'h1; t = 4'h2; end // srlv
         6'b000111: begin Type = SRAV; RegWrite = 1'b1; t_rs = 4'h1; t_rt = 4'h1; t = 4'h2; end // srav
-        6'b001000: begin Type = JR;   NPC_sel = 3'b010; t_rs = 4'h0; end                            // jr
-        6'b001001: begin Type = JALR; NPC_sel = 3'b010; RegWrite = 1'b1; PCtoReg = 1'b1;
+        6'b001000: begin Type = JR;   NPC_sel = 5'b00011; t_rs = 4'h0; end                            // jr
+        6'b001001: begin Type = JALR; NPC_sel = 5'b00011; RegWrite = 1'b1; PCtoReg = 1'b1;
                           t_rs = 4'h0; t = 4'h0; end                                                // jalr
         6'b011000: begin Type = MULT; start = 1'b1; t_rs = 4'h1; t_rt = 4'h1; t = 4'hf; end
 		  6'b011001: begin Type = MULTU;start = 1'b1; t_rs = 4'h1; t_rt = 4'h1; t = 4'hf; end
@@ -155,16 +164,22 @@ always @(*) begin
 		  
 		  // -------------------------- DEFINE Type -------------------------------------------------------------------------
 		  6'b110000: begin Type = MULTC; t_rs = 4'h1; t_rt = 4'h1; t = 4'hf; end  											// MULTC 由MDU内部根据rs>0决定是否start
-		  6'b110001: begin Type = BGEZALR; RegWrite = 1'b1; PCtoReg = 1'b1; RegDst = 1'b1; NPC_sel = 3'b100;
+		  6'b110001: begin Type = BGEZALR; RegWrite = 1'b1; PCtoReg = 1'b1; RegDst = 1'b1; NPC_sel = 5'b00100;
 									t_rs = 4'h0; t_rt = 4'h0; t = 4'h0; end 															// BGEZALR
 		  6'b110010: begin Type = MSUB; t_rs = 4'h1; t_rt = 4'h1; t = 4'hf; end 											// MSUB						
 		  6'b110011: begin Type = CLZ; RegWrite = 1'b1; RegDst = 1'b1; t_rs = 4'h1; t_rt = 4'hf; t = 4'h2; end 	// CLZ
 		  6'b110100: begin Type = BDS; t_rs = 4'h1; t_rt = 4'h1; t = 4'hf; end 												// BDS
 		  6'b110101: begin Type = SHL; t_rs = 4'h1; t_rt = 4'h1; t = 4'hf; end 												// SHL
-		  6'b110110: begin Type = BEZAL; RegWrite = 1'b1; PCtoReg = 1'b1; RegRa = 1'b1; NPC_sel = 3'b010;
+		  6'b110110: begin Type = BEZAL; RegWrite = 1'b1; PCtoReg = 1'b1; RegRa = 1'b1; NPC_sel = 5'b00011;
 									t_rs = 4'h0; t_rt = 4'h0; t = 4'h0; end															// BEZAL
 		  6'b110111: begin Type = SBC; RegWrite = 1'b1; RegDst = 1'b1; t_rs = 4'h1; t_rt = 4'h1; t = 4'h2; end 	// SBC
 		  6'b111000: begin Type = FDIV; t_rs = 4'h1; t_rt = 4'h1; t = 4'hf; end												// FDIV
+		  6'b111001: begin Type = FMULTU; t_rs = 4'h1; t_rt = 4'h1; t = 4'hf; end 											// FMULTU
+		  //Q22与Q25重复，选择更符合P6新内容的Q25：
+		  //6'b111010: begin Type = CRT; RegWrite = 1'b1; RegDst = 1'b1; t_rs = 4'h1; t_rt = 4'h1; t = 4'h2; end // CRT
+		  6'b111011: begin Type = MADD; t_rs = 4'h1; t_rt = 4'h1; t = 4'hf; end												// MADD
+		  6'b111010: begin Type = MRB; RegWrite = 1'b1; RegDst = 1'b1; mffix = 1'b1;
+								 t_rs = 4'h1; t_rt = 4'h1; t = 4'h2; end												// MRB
 		  default: ;
         endcase
     end
@@ -187,15 +202,15 @@ always @(*) begin
 							t_rs = 4'h1; t_rt = 4'h2; end																					// sh
 	 6'b101011: begin Type = SW; EXTop = 1'b1; ALUsrc = 2'b01;
                      t_rs = 4'h1; t_rt = 4'h2; end                                                     			// sw
-    6'b000100: begin Type = BEQ;   NPC_sel = 3'b011; t_rs = 4'h0; t_rt = 4'h0; end                          	// beq
-    6'b000101: begin Type = BNE;   NPC_sel = 3'b011; t_rs = 4'h0; t_rt = 4'h0; end                          	// bne
+    6'b000100: begin Type = BEQ;   NPC_sel = 5'b00010; t_rs = 4'h0; t_rt = 4'h0; end                          	// beq
+    6'b000101: begin Type = BNE;   NPC_sel = 5'b00010; t_rs = 4'h0; t_rt = 4'h0; end                          	// bne
     
 	 // ------------------------------ J type ------------------------------
-    6'b000010: begin Type = J;     NPC_sel = 3'b001; end                                                    	// j
-    6'b000011: begin Type = JAL;   NPC_sel = 3'b001; RegWrite = 1'b1; RegRa = 1'b1; PCtoReg = 1'b1;
+    6'b000010: begin Type = J;     NPC_sel = 5'b00001; end                                                    	// j
+    6'b000011: begin Type = JAL;   NPC_sel = 5'b00001; RegWrite = 1'b1; RegRa = 1'b1; PCtoReg = 1'b1;
                      t = 4'h0; end                                                                     			// jal
-	 //6'bxxxxxx : begin Type = DEFINE; NPC_sel = ...; RegWrite = ...; t_rs = ...; t_rt = ...; t = ...; end // DEFINE
-	 6'b110000: begin Type = BLEZALC; RegWrite = 1'b1; PCtoReg = 1'b1; RegRa = 1'b1; NPC_sel = 3'b011;
+	 //6'bxxxxxx : begin Type = DEFINE; NPC_sel = ...; RegWrite = ...; t_rs = ...; t_rt = ...; t = ...; end 		// DEFINE
+	 6'b110000: begin Type = BLEZALC; RegWrite = 1'b1; PCtoReg = 1'b1; RegRa = 1'b1; NPC_sel = 5'b00010;
 							t_rs = 4'h0; t_rt = 4'hf; t = 4'h0; end 																	// blezalc
 	 6'b110001: begin Type = LWLD; RegWrite = 1'b1; ALUsrc = 2'b01; EXTop = 1'b1; MemtoReg = 1'b1; 
 							t_rs = 4'h1; t_rt = 4'hf; t = 4'h2; end 																	// lwld
@@ -207,11 +222,22 @@ always @(*) begin
 							t_rs = 4'h1; t_rt = 4'hf; t = 4'h3; end 																	// lhonez
 	 6'b110101: begin Type = LWM; RegWrite = 1'b1; ALUsrc = 2'b01; EXTop = 1'b1; MemtoReg = 1'b1;
 							t_rs = 4'h1; t_rt = 4'h2; t = 4'h3; end																	// LWM
-	 6'b110110: begin Type = JAP; RegWrite = 1'b1; NPC_sel = 3'b001;
+	 6'b110110: begin Type = JAP; RegWrite = 1'b1; NPC_sel = 5'b00001;
 							t_rs = 4'h0; t_rt = 4'hf; t = 4'h3; end																	// JAP
 	 6'b110111: begin Type = LWMX; RegWrite = 1'b1; ALUsrc = 2'b01; EXTop = 1'b1; MemtoReg = 1'b1;
 							t_rs = 4'h1; t_rt = 4'h2; t = 4'h3; end																	// LWMX
-	 6'b111000: begin Type = JABS; NPC_sel = 3'b101; t_rs = 4'h0; t_rt = 4'h0; t = 4'h0; end 							// JABS
+	 6'b111000: begin Type = JABS; NPC_sel = 5'b10001; t_rs = 4'h0; t_rt = 4'h0; t = 4'h0; end 						// JABS
+	 6'b111001: begin Type = LWER; RegWrite = 1'b1; ALUsrc = 2'b01; EXTop = 1'b1; MemtoReg = 1'b1;
+							t_rs = 4'h1; t_rt = 4'h2; t = 4'h3; end																	// LWER
+	 //与Q26冲突
+	 //6'b111010: begin Type = JMV; NPC_sel = 5'b10010; t_rs = 4'h0; t_rt = 4'h0; t = 4'h0; end						// JMV
+	 //与Q27冲突
+	 //6'b111011: begin Type = LPX; RegWrite = 1'b1; ALUsrc = 2'b01; EXTop = 1'b1; MemtoReg = 1'b1; 
+	 //					t_rs = 4'h1; t_rt = 4'hf; t = 4'h3; end																	// LPX
+	 6'b111010: begin Type = BEL; RegWrite = 1'b1; PCtoReg = 1'b1; NPC_sel = 5'b00010;
+							t_rs = 4'h0; t_rt = 4'h0; t = 4'h0; end 																	// BEL
+	 6'b111011: begin Type = LNB; RegWrite = 1'b1; ALUsrc = 2'b01; EXTop = 1'b1;
+							t_rs = 4'h1; t_rt = 4'h2; t = 4'h3; end																	// LNB
 	 default: ;
     endcase
 end
